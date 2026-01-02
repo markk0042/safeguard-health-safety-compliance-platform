@@ -39,6 +39,16 @@ export interface AuditLog {
   status: string;
   ip?: string;
 }
+export interface VisitorRequest {
+  id: string;
+  visitorName: string;
+  visitorCompany: string;
+  purpose: string;
+  visitDate: string;
+  hostPerson: string;
+  status: "Pending" | "Approved" | "Rejected";
+  createdAt: number;
+}
 // Legacy types for compatibility if needed, though we are replacing usage
 export interface User {
   id: string;

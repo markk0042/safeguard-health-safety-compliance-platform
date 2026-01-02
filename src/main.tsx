@@ -16,6 +16,7 @@ import { SignDocumentPage } from '@/pages/SignDocumentPage'
 import { IncidentsPage } from '@/pages/IncidentsPage'
 import { CompliancePage } from '@/pages/CompliancePage'
 import { SettingsPage } from '@/pages/SettingsPage'
+import { VisitorsRequestPage } from '@/pages/VisitorsRequestPage'
 const router = createBrowserRouter([
   {
     path: "/",
@@ -35,6 +36,11 @@ const router = createBrowserRouter([
   {
     path: "/incidents",
     element: <IncidentsPage />,
+    errorElement: <RouteErrorBoundary />,
+  },
+  {
+    path: "/visitors-request",
+    element: <VisitorsRequestPage />,
     errorElement: <RouteErrorBoundary />,
   },
   {

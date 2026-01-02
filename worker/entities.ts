@@ -1,5 +1,5 @@
 import { IndexedEntity } from "./core-utils";
-import type { SafetyDocument, Incident, Signature } from "@shared/types";
+import type { SafetyDocument, Incident, Signature, VisitorRequest } from "@shared/types";
 // Seed data for Documents
 const SEED_DOCUMENTS: SafetyDocument[] = [
   {
@@ -81,4 +81,19 @@ export class IncidentEntity extends IndexedEntity<Incident> {
       createdAt: Date.now()
     }
   ];
+}
+// VISITOR REQUEST ENTITY
+export class VisitorRequestEntity extends IndexedEntity<VisitorRequest> {
+  static readonly entityName = "visitor-request";
+  static readonly indexName = "visitor-requests";
+  static readonly initialState: VisitorRequest = {
+    id: "",
+    visitorName: "",
+    visitorCompany: "",
+    purpose: "",
+    visitDate: "",
+    hostPerson: "",
+    status: "Pending",
+    createdAt: 0
+  };
 }

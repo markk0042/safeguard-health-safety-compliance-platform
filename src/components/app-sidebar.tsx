@@ -1,12 +1,13 @@
 import React from "react";
-import { 
-  LayoutDashboard, 
-  FileText, 
-  AlertTriangle, 
-  ShieldCheck, 
-  Settings, 
+import {
+  LayoutDashboard,
+  FileText,
+  AlertTriangle,
+  ShieldCheck,
+  Settings,
   LogOut,
-  User
+  User,
+  UserPlus
 } from "lucide-react";
 import {
   Sidebar,
@@ -67,6 +68,14 @@ export function AppSidebar(): JSX.Element {
                 <Link to="/incidents">
                   <AlertTriangle />
                   <span>Incidents</span>
+                </Link>
+              </SidebarMenuButton>
+            </SidebarMenuItem>
+            <SidebarMenuItem>
+              <SidebarMenuButton asChild isActive={isActive("/visitors-request")} tooltip="Visitors Request">
+                <Link to="/visitors-request">
+                  <UserPlus />
+                  <span>Visitors Request</span>
                 </Link>
               </SidebarMenuButton>
             </SidebarMenuItem>

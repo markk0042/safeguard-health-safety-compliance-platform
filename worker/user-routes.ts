@@ -1,8 +1,8 @@
 import { Hono } from "hono";
 import type { Env } from './core-utils';
-import { DocumentEntity, IncidentEntity } from "./entities";
+import { DocumentEntity, IncidentEntity, VisitorRequestEntity } from "./entities";
 import { ok, bad, notFound, isStr } from './core-utils';
-import type { SafetyDocument, Incident, Signature } from "@shared/types";
+import type { SafetyDocument, Incident, Signature, VisitorRequest } from "@shared/types";
 export function userRoutes(app: Hono<{ Bindings: Env }>) {
   // --- DOCUMENTS ---
   // List all documents
@@ -95,5 +95,30 @@ export function userRoutes(app: Hono<{ Bindings: Env }>) {
     // Sort by timestamp desc
     logs.sort((a, b) => new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime());
     return ok(c, { items: logs });
+  });
+  // --- VISITOR REQUESTS ---
+  app.post('/api/visitors-request', async (c) => {
+    const body = (await c.req.json()) as Partial<VisitorRequest>;
+    // Basic validation
+    if (!body.visitorName?.trim() || !body.visitorCompany?.trim() || !body.hostPerson?.trim()) {
+      return bad(c, 'Missing required fields: visitorName, visitorCompany, hostPerson');
+    }
+    const newRequest: VisitorRequest = {
+      id: crypto.randomUUID(),
+      visitorName: body.visitorName.trim(),
+      visitorCompany: body.visitorCompany.trim(),
+      purpose: body.purpose?.trim() || "Visit",
+      visitDate: body.visitDate || new Date().toISOString(),
+      hostPerson: body.hostPerson.trim(),
+      status: "Pending",
+      createdAt: Date.now()
+    };
+    // Persist request
+    const created = await VisitorRequestEntity.create(c.env, newRequest);
+    // SIMULATION: Send email notification
+    // In a real implementation, we would call an email service provider API here.
+    // e.g. await sendEmail({ to: 'safety@safeguard.com', subject: 'New Visitor Request', body: ... });
+    console.log(`[SIMULATION] Email sent to safety@safeguard.com for visitor: ${newRequest.visitorName}`);
+    return ok(c, created);
   });
 }
