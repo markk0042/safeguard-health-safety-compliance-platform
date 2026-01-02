@@ -68,7 +68,7 @@ export function AppLayout({ children, container = true, className, contentClassN
             {children}
           </div>
         ) : (
-          <div className="flex-1 overflow-auto">
+          <div className="flex flex-col flex-1 min-h-0 overflow-hidden">
             {children}
           </div>
         )}
