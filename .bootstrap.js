@@ -78,7 +78,8 @@ function updateWranglerJsonc() {
 
 function runSetupCommands() {
     const commands = [
-    "bun add react-signature-canvas@^1.0.0"
+    "bun add react-signature-canvas@^1.0.0",
+    "bun install react-signature-canvas"
 ];
     
     if (commands.length === 0) {
