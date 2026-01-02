@@ -48,11 +48,8 @@ export function SignDocumentPage() {
     const observer = new ResizeObserver((entries) => {
       const entry = entries[0];
       if (entry) {
-        // Use contentRect for precise content box dimensions
         const { width, height } = entry.contentRect;
-        // Only update if dimensions are valid and actually changed significantly
-        // We check > 10 to avoid tiny layout shifts or initial zero states
-        if (width > 10 && height > 10) {
+        if (width > 0 && height > 0) {
           setCanvasSize(prev => {
             if (Math.abs(prev.width - width) < 2 && Math.abs(prev.height - height) < 2) {
               return prev;
@@ -64,12 +61,12 @@ export function SignDocumentPage() {
     });
     observer.observe(container);
     return () => observer.disconnect();
-  }, []);
+  }, [isLoading]);
   const clearSignature = () => {
     sigCanvas.current?.clear();
   };
   const saveSignature = async () => {
-    if (sigCanvas.current?.isEmpty()) {
+    if (!sigCanvas.current || sigCanvas.current.isEmpty()) {
       toast.error("Please provide a signature first");
       return;
     }
@@ -79,7 +76,6 @@ export function SignDocumentPage() {
     }
     setIsSubmitting(true);
     try {
-      // Get signature as PNG
       const signatureData = sigCanvas.current?.getTrimmedCanvas().toDataURL('image/png');
       await api(`/api/documents/${id}/sign`, {
         method: 'POST',
@@ -105,7 +101,7 @@ export function SignDocumentPage() {
   };
   if (isLoading) {
     return (
-      <AppLayout container={false} className="h-screen flex items-center justify-center">
+      <AppLayout container={true} contentClassName="flex items-center justify-center h-[calc(100vh-4rem)]">
         <div className="animate-pulse flex flex-col items-center">
           <div className="h-8 w-8 bg-slate-200 rounded-full mb-4" />
           <div className="h-4 w-32 bg-slate-200 rounded" />
@@ -115,7 +111,11 @@ export function SignDocumentPage() {
   }
   if (!doc) return null;
   return (
-    <AppLayout container={false} className="h-screen flex flex-col bg-slate-50 dark:bg-slate-950 overflow-hidden">
+    <AppLayout 
+      container={true} 
+      className="h-screen flex flex-col bg-slate-50 dark:bg-slate-950 overflow-hidden"
+      contentClassName="max-w-none p-0 m-0 w-full h-full flex flex-col flex-1"
+    >
       {/* Header */}
       <header className="flex items-center justify-between px-6 py-4 bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 shrink-0 z-10">
         <div className="flex items-center gap-4">
@@ -137,11 +137,9 @@ export function SignDocumentPage() {
         </div>
       </header>
       {/* Main Content - Split View */}
-      <div className="flex-1 flex flex-col lg:flex-row overflow-hidden w-full h-full">
+      <div className="flex-1 flex flex-col lg:flex-row w-full h-full overflow-hidden">
         {/* Document Viewer (Left/Top) */}
-        {/* Added min-h-0 to allow scrolling in flex container */}
-        {/* Added touch-pan-y to allow vertical scrolling on touch devices */}
-        <div className="flex-1 overflow-y-auto min-h-0 p-6 lg:p-10 bg-white dark:bg-slate-900 shadow-sm lg:mr-1 touch-pan-y">
+        <div className="flex-1 overflow-y-auto p-6 lg:p-10 bg-white dark:bg-slate-900 shadow-sm lg:mr-1 touch-pan-y">
           <div className="max-w-3xl mx-auto space-y-6 pb-10">
             <div className="prose prose-slate dark:prose-invert max-w-none">
               <h1>{doc.title}</h1>
@@ -165,18 +163,16 @@ export function SignDocumentPage() {
           </div>
         </div>
         {/* Signature Panel (Right/Bottom) */}
-        {/* Added shrink-0 to prevent compression */}
-        <div className="w-full lg:w-[400px] bg-slate-50 dark:bg-slate-950 border-t lg:border-t-0 lg:border-l border-slate-200 dark:border-slate-800 flex flex-col shrink-0 z-20 shadow-[0_-4px_6px_-1px_rgba(0,0,0,0.1)] lg:shadow-none">
-          <div className="p-6 flex-1 flex flex-col max-h-[50vh] lg:max-h-none overflow-y-auto">
+        <div className="w-full lg:w-[400px] bg-slate-50 dark:bg-slate-950 border-t lg:border-t-0 lg:border-l border-slate-200 dark:border-slate-800 flex flex-col shrink-0 z-20 shadow-[0_-4px_6px_-1px_rgba(0,0,0,0.1)] lg:shadow-none h-[40vh] lg:h-auto">
+          <div className="p-6 flex-1 flex flex-col overflow-y-auto">
             <h3 className="font-semibold text-slate-900 dark:text-slate-100 mb-2">Acknowledge & Sign</h3>
             <p className="text-sm text-slate-500 mb-6">
               By signing below, you acknowledge that you have read and understood the contents of this document.
             </p>
             {/* Signature Container */}
-            {/* Added min-h-[250px] to ensure it has size before JS loads and doesn't collapse */}
             <Card
               ref={containerRef}
-              className="flex-1 min-h-[250px] border-2 border-dashed border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 overflow-hidden relative mb-4 shadow-sm"
+              className="flex-1 border-2 border-dashed border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 relative mb-4 shadow-sm"
             >
               {doc.status === "Signed" ? (
                 <div className="absolute inset-0 flex flex-col items-center justify-center bg-slate-50/50 dark:bg-slate-900/50">
@@ -192,11 +188,11 @@ export function SignDocumentPage() {
                       canvasProps={{
                         width: canvasSize.width,
                         height: canvasSize.height,
-                        className: "cursor-crosshair block touch-none", // touch-none is critical for mobile
-                        style: { 
-                          width: '100%', 
+                        className: "cursor-crosshair block",
+                        style: {
+                          width: '100%',
                           height: '100%',
-                          touchAction: "none" 
+                          touchAction: "none"
                         }
                       }}
                       backgroundColor="transparent"
@@ -209,7 +205,7 @@ export function SignDocumentPage() {
               )}
             </Card>
             {doc.status !== "Signed" && (
-              <div className="space-y-4">
+              <div className="space-y-4 shrink-0">
                 <div className="space-y-2">
                   <Label htmlFor="signerName">Signer Name</Label>
                   <Input
