@@ -11,15 +11,21 @@ import SignatureCanvas from "react-signature-canvas";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
 import { api } from "@/lib/api-client";
+import { useTheme } from "@/hooks/use-theme";
 import type { SafetyDocument } from "@shared/types";
 export function SignDocumentPage() {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
-  const sigCanvas = useRef<SignatureCanvas>(null);
+  const { isDark } = useTheme();
+  // Use any for ref to avoid type issues if @types/react-signature-canvas is missing
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const sigCanvas = useRef<any>(null);
+  const containerRef = useRef<HTMLDivElement>(null);
   const [doc, setDoc] = useState<SafetyDocument | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [signerName, setSignerName] = useState("Demo Admin");
+  const [canvasSize, setCanvasSize] = useState({ width: 0, height: 0 });
   useEffect(() => {
     const fetchDoc = async () => {
       if (!id) return;
@@ -36,6 +42,28 @@ export function SignDocumentPage() {
     };
     fetchDoc();
   }, [id, navigate]);
+  // Robust ResizeObserver to handle canvas sizing
+  useEffect(() => {
+    const container = containerRef.current;
+    if (!container) return;
+    const observer = new ResizeObserver((entries) => {
+      const entry = entries[0];
+      if (entry) {
+        // Use contentRect for precise content box dimensions (excluding borders/padding)
+        // This ensures 1:1 pixel mapping for sharp signatures
+        const { width, height } = entry.contentRect;
+        setCanvasSize(prev => {
+          // Only update if dimensions actually changed to avoid render loops
+          if (Math.abs(prev.width - width) < 1 && Math.abs(prev.height - height) < 1) {
+            return prev;
+          }
+          return { width, height };
+        });
+      }
+    });
+    observer.observe(container);
+    return () => observer.disconnect();
+  }, []);
   const clearSignature = () => {
     sigCanvas.current?.clear();
   };
@@ -50,6 +78,8 @@ export function SignDocumentPage() {
     }
     setIsSubmitting(true);
     try {
+      // Get signature as PNG
+      // getTrimmedCanvas() returns a canvas with only the signature (no extra whitespace)
       const signatureData = sigCanvas.current?.getTrimmedCanvas().toDataURL('image/png');
       await api(`/api/documents/${id}/sign`, {
         method: 'POST',
@@ -60,7 +90,6 @@ export function SignDocumentPage() {
         })
       });
       toast.success("Document signed successfully!");
-      // Refresh doc state to show signed status
       if (doc) {
         setDoc({ ...doc, status: "Signed" });
       }
@@ -95,7 +124,7 @@ export function SignDocumentPage() {
           </Button>
           <div>
             <h1 className="text-lg font-semibold text-slate-900 dark:text-slate-100">{doc.title}</h1>
-            <p className="text-xs text-slate-500">Version 1.0 �� {doc.dateAdded}</p>
+            <p className="text-xs text-slate-500">Version 1.0 ��� {doc.dateAdded}</p>
           </div>
         </div>
         <div className="flex items-center gap-2">
@@ -140,21 +169,30 @@ export function SignDocumentPage() {
             <p className="text-sm text-slate-500 mb-6">
               By signing below, you acknowledge that you have read and understood the contents of this document.
             </p>
-            <Card className="flex-1 border-2 border-dashed border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 overflow-hidden relative mb-4">
+            {/* Signature Container with ResizeObserver Ref */}
+            <Card 
+              ref={containerRef}
+              className="flex-1 border-2 border-dashed border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 overflow-hidden relative mb-4 min-h-[200px]"
+            >
               {doc.status === "Signed" ? (
                 <div className="absolute inset-0 flex flex-col items-center justify-center bg-slate-50/50 dark:bg-slate-900/50">
                   <CheckCircle className="h-12 w-12 text-emerald-500 mb-2" />
                   <p className="font-medium text-emerald-700">Signed on {doc.dateAdded}</p>
                 </div>
               ) : (
-                <SignatureCanvas
-                  ref={sigCanvas}
-                  penColor="black"
-                  canvasProps={{
-                    className: "w-full h-full cursor-crosshair"
-                  }}
-                  backgroundColor="transparent"
-                />
+                // Only render canvas if we have dimensions to avoid 0x0 issues or flickering
+                canvasSize.width > 0 && (
+                  <SignatureCanvas
+                    ref={sigCanvas}
+                    penColor={isDark ? "white" : "black"}
+                    canvasProps={{
+                      width: canvasSize.width,
+                      height: canvasSize.height,
+                      className: "cursor-crosshair block" // block to remove inline-block spacing
+                    }}
+                    backgroundColor="transparent"
+                  />
+                )
               )}
               {!doc.status && <div className="absolute bottom-2 right-2 text-[10px] text-slate-400 pointer-events-none">Sign here</div>}
             </Card>
