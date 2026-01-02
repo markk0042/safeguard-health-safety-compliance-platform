@@ -1,14 +1,90 @@
-import React from "react";
+import React, { useEffect, useState } from "react";
 import { AppLayout } from "@/components/layout/AppLayout";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { MOCK_STATS, MOCK_DOCUMENTS, MOCK_INCIDENTS } from "@/lib/mock-safeguard-data";
-import { ArrowRight, FileText, AlertTriangle, CheckCircle2 } from "lucide-react";
+import { ArrowRight, FileText, AlertTriangle, CheckCircle2, Clock, CheckCircle } from "lucide-react";
 import { Link } from "react-router-dom";
 import { cn } from "@/lib/utils";
+import { api } from "@/lib/api-client";
+import type { SafetyDocument, Incident } from "@shared/types";
+import { toast } from "sonner";
+interface DashboardStats {
+  complianceScore: number;
+  pendingActions: number;
+  openIncidents: number;
+  totalDocuments: number;
+  recentDocs: SafetyDocument[];
+  recentIncidents: Incident[];
+}
 export function HomePage() {
-  const pendingDocs = MOCK_DOCUMENTS.filter(d => d.status === "Pending" || d.status === "Overdue");
-  const recentIncidents = MOCK_INCIDENTS.slice(0, 3);
+  const [stats, setStats] = useState<DashboardStats | null>(null);
+  const [isLoading, setIsLoading] = useState(true);
+  useEffect(() => {
+    const fetchStats = async () => {
+      try {
+        const data = await api<DashboardStats>('/api/stats');
+        setStats(data);
+      } catch (error) {
+        console.error("Failed to fetch dashboard stats:", error);
+        toast.error("Failed to load dashboard data");
+      } finally {
+        setIsLoading(false);
+      }
+    };
+    fetchStats();
+  }, []);
+  if (isLoading) {
+    return (
+      <AppLayout>
+        <div className="space-y-8 animate-pulse">
+          <div className="h-10 w-48 bg-slate-200 dark:bg-slate-800 rounded" />
+          <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
+            {[1, 2, 3, 4].map(i => (
+              <div key={i} className="h-32 bg-slate-200 dark:bg-slate-800 rounded-lg" />
+            ))}
+          </div>
+          <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-7">
+            <div className="col-span-4 h-96 bg-slate-200 dark:bg-slate-800 rounded-lg" />
+            <div className="col-span-3 h-96 bg-slate-200 dark:bg-slate-800 rounded-lg" />
+          </div>
+        </div>
+      </AppLayout>
+    );
+  }
+  const statCards = [
+    {
+      label: "Compliance Score",
+      value: `${stats?.complianceScore ?? 0}%`,
+      change: "Current Status",
+      trend: "up",
+      icon: CheckCircle,
+      color: "text-emerald-600",
+    },
+    {
+      label: "Pending Actions",
+      value: stats?.pendingActions ?? 0,
+      change: "Requires Attention",
+      trend: stats?.pendingActions ? "down" : "neutral",
+      icon: Clock,
+      color: "text-amber-600",
+    },
+    {
+      label: "Open Incidents",
+      value: stats?.openIncidents ?? 0,
+      change: "Active Cases",
+      trend: stats?.openIncidents ? "down" : "neutral",
+      icon: AlertTriangle,
+      color: "text-blue-600",
+    },
+    {
+      label: "Total Documents",
+      value: stats?.totalDocuments ?? 0,
+      change: "System Wide",
+      trend: "up",
+      icon: FileText,
+      color: "text-slate-600",
+    },
+  ];
   return (
     <AppLayout>
       <div className="space-y-8">
@@ -29,7 +105,7 @@ export function HomePage() {
         </div>
         {/* Stats Grid */}
         <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
-          {MOCK_STATS.map((stat, i) => (
+          {statCards.map((stat, i) => (
             <Card key={i} className="overflow-hidden border-slate-200 dark:border-slate-800 shadow-sm hover:shadow-md transition-shadow">
               <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
                 <CardTitle className="text-sm font-medium text-slate-600 dark:text-slate-400">
@@ -42,12 +118,11 @@ export function HomePage() {
                 <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
                   <span className={cn(
                     "font-medium",
-                    stat.trend === "up" ? "text-emerald-600" : 
+                    stat.trend === "up" ? "text-emerald-600" :
                     stat.trend === "down" ? "text-rose-600" : "text-slate-600"
                   )}>
                     {stat.change}
                   </span>
-                  {stat.trend && " from last month"}
                 </p>
               </CardContent>
             </Card>
@@ -63,8 +138,8 @@ export function HomePage() {
             </CardHeader>
             <CardContent>
               <div className="space-y-4">
-                {pendingDocs.length > 0 ? (
-                  pendingDocs.slice(0, 4).map((doc) => (
+                {stats?.recentDocs && stats.recentDocs.length > 0 ? (
+                  stats.recentDocs.map((doc) => (
                     <div key={doc.id} className="flex items-center justify-between rounded-lg border p-4 hover:bg-slate-50 dark:hover:bg-slate-900 transition-colors">
                       <div className="flex items-center gap-4">
                         <div className={cn(
@@ -103,35 +178,41 @@ export function HomePage() {
             </CardHeader>
             <CardContent>
               <div className="space-y-6">
-                {recentIncidents.map((incident) => (
-                  <div key={incident.id} className="flex items-start gap-4">
-                    <div className={cn(
-                      "mt-0.5 flex h-2 w-2 shrink-0 rounded-full",
-                      incident.status === "Open" ? "bg-rose-500" : 
-                      incident.status === "Investigating" ? "bg-amber-500" : "bg-emerald-500"
-                    )} />
-                    <div className="space-y-1">
-                      <p className="text-sm font-medium leading-none text-slate-900 dark:text-slate-100">
-                        {incident.type} at {incident.location}
-                      </p>
-                      <p className="text-xs text-slate-500 dark:text-slate-400 line-clamp-2">
-                        {incident.description}
-                      </p>
-                      <div className="flex items-center gap-2 pt-1">
-                        <span className="text-[10px] font-medium uppercase tracking-wider text-slate-500">
-                          {incident.date}
-                        </span>
-                        <span className={cn(
-                          "text-[10px] font-medium px-1.5 py-0.5 rounded-full",
-                          incident.status === "Open" ? "bg-rose-100 text-rose-700" : 
-                          incident.status === "Investigating" ? "bg-amber-100 text-amber-700" : "bg-emerald-100 text-emerald-700"
-                        )}>
-                          {incident.status}
-                        </span>
+                {stats?.recentIncidents && stats.recentIncidents.length > 0 ? (
+                  stats.recentIncidents.map((incident) => (
+                    <div key={incident.id} className="flex items-start gap-4">
+                      <div className={cn(
+                        "mt-0.5 flex h-2 w-2 shrink-0 rounded-full",
+                        incident.status === "Open" ? "bg-rose-500" :
+                        incident.status === "Investigating" ? "bg-amber-500" : "bg-emerald-500"
+                      )} />
+                      <div className="space-y-1">
+                        <p className="text-sm font-medium leading-none text-slate-900 dark:text-slate-100">
+                          {incident.type} at {incident.location}
+                        </p>
+                        <p className="text-xs text-slate-500 dark:text-slate-400 line-clamp-2">
+                          {incident.description}
+                        </p>
+                        <div className="flex items-center gap-2 pt-1">
+                          <span className="text-[10px] font-medium uppercase tracking-wider text-slate-500">
+                            {new Date(incident.date).toLocaleDateString()}
+                          </span>
+                          <span className={cn(
+                            "text-[10px] font-medium px-1.5 py-0.5 rounded-full",
+                            incident.status === "Open" ? "bg-rose-100 text-rose-700" :
+                            incident.status === "Investigating" ? "bg-amber-100 text-amber-700" : "bg-emerald-100 text-emerald-700"
+                          )}>
+                            {incident.status}
+                          </span>
+                        </div>
                       </div>
                     </div>
+                  ))
+                ) : (
+                  <div className="text-center py-8 text-slate-500 text-sm">
+                    No recent incidents reported.
                   </div>
-                ))}
+                )}
                 <Button asChild variant="ghost" className="w-full justify-start text-slate-500 hover:text-slate-900 pl-0">
                   <Link to="/incidents" className="flex items-center gap-2">
                     View all incidents <ArrowRight className="h-4 w-4" />

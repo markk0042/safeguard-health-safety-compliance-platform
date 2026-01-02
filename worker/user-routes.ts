@@ -4,6 +4,36 @@ import { DocumentEntity, IncidentEntity, VisitorRequestEntity } from "./entities
 import { ok, bad, notFound, isStr } from './core-utils';
 import type { SafetyDocument, Incident, Signature, VisitorRequest } from "@shared/types";
 export function userRoutes(app: Hono<{ Bindings: Env }>) {
+  // --- STATS (Dashboard) ---
+  app.get('/api/stats', async (c) => {
+    // Ensure seeds exist
+    await DocumentEntity.ensureSeed(c.env);
+    await IncidentEntity.ensureSeed(c.env);
+    // Fetch all data (limit 1000 for demo purposes)
+    const { items: docs } = await DocumentEntity.list(c.env, null, 1000);
+    const { items: incidents } = await IncidentEntity.list(c.env, null, 1000);
+    const totalDocs = docs.length;
+    const signedDocs = docs.filter(d => d.status === 'Signed').length;
+    const pendingDocs = docs.filter(d => d.status === 'Pending' || d.status === 'Overdue');
+    const complianceScore = totalDocs > 0 ? Math.round((signedDocs / totalDocs) * 100) : 100;
+    const openIncidents = incidents.filter(i => i.status === 'Open').length;
+    // Sort incidents by date desc
+    const recentIncidents = incidents
+      .sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime())
+      .slice(0, 5);
+    // Sort pending docs by date added desc
+    const recentPendingDocs = pendingDocs
+      .sort((a, b) => new Date(b.dateAdded).getTime() - new Date(a.dateAdded).getTime())
+      .slice(0, 5);
+    return ok(c, {
+      complianceScore,
+      pendingActions: pendingDocs.length,
+      openIncidents,
+      totalDocuments: totalDocs,
+      recentDocs: recentPendingDocs,
+      recentIncidents
+    });
+  });
   // --- DOCUMENTS ---
   // List all documents
   app.get('/api/documents', async (c) => {
@@ -82,7 +112,6 @@ export function userRoutes(app: Hono<{ Bindings: Env }>) {
   app.get('/api/compliance', async (c) => {
     // In a real app, we might query a dedicated AuditLog entity or index.
     // Here we'll just fetch all documents and extract signatures to form an audit log.
-    // This is inefficient for large datasets but fine for this phase/demo.
     const { items: docs } = await DocumentEntity.list(c.env, null, 100);
     const logs = docs.flatMap(d => (d.signatures || []).map(s => ({
       id: `audit-${d.id}-${s.userId}`,
@@ -116,8 +145,6 @@ export function userRoutes(app: Hono<{ Bindings: Env }>) {
     // Persist request
     const created = await VisitorRequestEntity.create(c.env, newRequest);
     // SIMULATION: Send email notification
-    // In a real implementation, we would call an email service provider API here.
-    // e.g. await sendEmail({ to: 'safety@safeguard.com', subject: 'New Visitor Request', body: ... });
     console.log(`[SIMULATION] Email sent to safety@safeguard.com for visitor: ${newRequest.visitorName}`);
     return ok(c, created);
   });

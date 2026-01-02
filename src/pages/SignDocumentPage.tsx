@@ -4,42 +4,80 @@ import { AppLayout } from "@/components/layout/AppLayout";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Separator } from "@/components/ui/separator";
-import { MOCK_DOCUMENTS } from "@/lib/mock-safeguard-data";
 import { ArrowLeft, Eraser, Save, CheckCircle } from "lucide-react";
 import SignatureCanvas from "react-signature-canvas";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
+import { api } from "@/lib/api-client";
+import type { SafetyDocument } from "@shared/types";
 export function SignDocumentPage() {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
   const sigCanvas = useRef<SignatureCanvas>(null);
-  const [isSigned, setIsSigned] = useState(false);
-  const [doc, setDoc] = useState(MOCK_DOCUMENTS.find(d => d.id === id));
+  const [doc, setDoc] = useState<SafetyDocument | null>(null);
+  const [isLoading, setIsLoading] = useState(true);
+  const [isSubmitting, setIsSubmitting] = useState(false);
   useEffect(() => {
-    if (!doc) {
-      toast.error("Document not found");
-      navigate("/documents");
-    }
-  }, [doc, navigate]);
-  if (!doc) return null;
+    const fetchDoc = async () => {
+      if (!id) return;
+      try {
+        const data = await api<SafetyDocument>(`/api/documents/${id}`);
+        setDoc(data);
+      } catch (error) {
+        console.error("Failed to fetch document:", error);
+        toast.error("Document not found");
+        navigate("/documents");
+      } finally {
+        setIsLoading(false);
+      }
+    };
+    fetchDoc();
+  }, [id, navigate]);
   const clearSignature = () => {
     sigCanvas.current?.clear();
-    setIsSigned(false);
   };
-  const saveSignature = () => {
+  const saveSignature = async () => {
     if (sigCanvas.current?.isEmpty()) {
       toast.error("Please provide a signature first");
       return;
     }
-    // In a real app, we would upload the base64 data
-    // const dataURL = sigCanvas.current?.getTrimmedCanvas().toDataURL('image/png');
-    toast.success("Document signed successfully!");
-    setIsSigned(true);
-    // Simulate API delay then redirect
-    setTimeout(() => {
-      navigate("/documents");
-    }, 1500);
+    setIsSubmitting(true);
+    try {
+      const signatureData = sigCanvas.current?.getTrimmedCanvas().toDataURL('image/png');
+      await api(`/api/documents/${id}/sign`, {
+        method: 'POST',
+        body: JSON.stringify({
+          userId: "user-123", // Mocked user ID
+          userName: "Demo Admin", // Mocked user name
+          signatureData
+        })
+      });
+      toast.success("Document signed successfully!");
+      // Refresh doc state to show signed status
+      if (doc) {
+        setDoc({ ...doc, status: "Signed" });
+      }
+      setTimeout(() => {
+        navigate("/documents");
+      }, 1500);
+    } catch (error) {
+      console.error("Failed to sign document:", error);
+      toast.error("Failed to submit signature");
+    } finally {
+      setIsSubmitting(false);
+    }
   };
+  if (isLoading) {
+    return (
+      <AppLayout container={false} className="h-screen flex items-center justify-center">
+        <div className="animate-pulse flex flex-col items-center">
+          <div className="h-8 w-8 bg-slate-200 rounded-full mb-4" />
+          <div className="h-4 w-32 bg-slate-200 rounded" />
+        </div>
+      </AppLayout>
+    );
+  }
+  if (!doc) return null;
   return (
     <AppLayout container={false} className="h-screen flex flex-col overflow-hidden bg-slate-50 dark:bg-slate-950">
       {/* Header */}
@@ -102,7 +140,7 @@ export function SignDocumentPage() {
                   <p className="font-medium text-emerald-700">Signed on {doc.dateAdded}</p>
                 </div>
               ) : (
-                <SignatureCanvas 
+                <SignatureCanvas
                   ref={sigCanvas}
                   penColor="black"
                   canvasProps={{
@@ -115,15 +153,15 @@ export function SignDocumentPage() {
             </Card>
             {doc.status !== "Signed" && (
               <div className="flex gap-3">
-                <Button variant="outline" onClick={clearSignature} className="flex-1" disabled={isSigned}>
+                <Button variant="outline" onClick={clearSignature} className="flex-1" disabled={isSubmitting}>
                   <Eraser className="h-4 w-4 mr-2" /> Clear
                 </Button>
-                <Button onClick={saveSignature} className="flex-1 bg-emerald-600 hover:bg-emerald-700 text-white" disabled={isSigned}>
-                  <Save className="h-4 w-4 mr-2" /> {isSigned ? "Saved" : "Sign & Complete"}
+                <Button onClick={saveSignature} className="flex-1 bg-emerald-600 hover:bg-emerald-700 text-white" disabled={isSubmitting}>
+                  <Save className="h-4 w-4 mr-2" /> {isSubmitting ? "Saving..." : "Sign & Complete"}
                 </Button>
               </div>
             )}
-            {isSigned && (
+            {doc.status === "Signed" && (
                <Button onClick={() => navigate("/documents")} className="w-full mt-4" variant="outline">
                  Return to Documents
                </Button>
