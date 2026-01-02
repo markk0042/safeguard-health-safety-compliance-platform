@@ -115,7 +115,7 @@ export function SignDocumentPage() {
   }
   if (!doc) return null;
   return (
-    <AppLayout container={false} className="h-screen flex flex-col overflow-hidden bg-slate-50 dark:bg-slate-950">
+    <AppLayout container={false} className="h-screen flex flex-col bg-slate-50 dark:bg-slate-950">
       {/* Header */}
       <header className="flex items-center justify-between px-6 py-4 bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 shrink-0">
         <div className="flex items-center gap-4">
@@ -164,7 +164,7 @@ export function SignDocumentPage() {
         </div>
         {/* Signature Panel (Right/Bottom) */}
         <div className="w-full lg:w-[400px] bg-slate-50 dark:bg-slate-950 border-t lg:border-t-0 lg:border-l border-slate-200 dark:border-slate-800 flex flex-col shrink-0">
-          <div className="p-6 flex-1 flex flex-col min-h-0">
+          <div className="p-6 flex-1 flex flex-col">
             <h3 className="font-semibold text-slate-900 dark:text-slate-100 mb-2">Acknowledge & Sign</h3>
             <p className="text-sm text-slate-500 mb-6">
               By signing below, you acknowledge that you have read and understood the contents of this document.
@@ -173,7 +173,7 @@ export function SignDocumentPage() {
             {/* Added min-h-[200px] to ensure it has size before JS loads */}
             <Card
               ref={containerRef}
-              className="flex-1 min-h-[200px] border-2 border-dashed border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 overflow-hidden relative mb-4 shadow-sm"
+              className="flex-1 border-2 border-dashed border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 overflow-hidden relative mb-4 shadow-sm"
             >
               {doc.status === "Signed" ? (
                 <div className="absolute inset-0 flex flex-col items-center justify-center bg-slate-50/50 dark:bg-slate-900/50">
@@ -187,7 +187,8 @@ export function SignDocumentPage() {
                   canvasProps={{
                     width: canvasSize.width,
                     height: canvasSize.height,
-                    className: "cursor-crosshair block touch-none" // touch-none is critical for mobile
+                    className: "cursor-crosshair block touch-none", // touch-none is critical for mobile
+                    style: { touchAction: "none" }
                   }}
                   backgroundColor="transparent"
                 />
