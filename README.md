@@ -1,6 +1,6 @@
 # SafeGuard - Health & Safety Compliance Platform
 
-[aureliabutton]
+[![Deploy to Cloudflare](https://deploy.workers.cloudflare.com/button)](https://deploy.workers.cloudflare.com/?url=https://github.com/markk0042/safeguard-health-safety-compliance-platform)
 
 SafeGuard is a minimalist, high-performance Health & Safety platform featuring secure document distribution, electronic signatures, and compliance tracking. It serves as a central hub for safety officers and employees to manage safety documentation, track acknowledgments, and report incidents efficiently.
 
@@ -87,7 +87,7 @@ This command starts the Vite development server. Open your browser and navigate 
 
 This project is configured for seamless deployment to Cloudflare Workers.
 
-[aureliabutton]
+[![Deploy to Cloudflare](https://deploy.workers.cloudflare.com/button)](https://deploy.workers.cloudflare.com/?url=https://github.com/markk0042/safeguard-health-safety-compliance-platform)
 
 ### Manual Deployment
 
