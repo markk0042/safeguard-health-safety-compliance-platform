@@ -3,6 +3,8 @@ import { useParams, useNavigate } from "react-router-dom";
 import { AppLayout } from "@/components/layout/AppLayout";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import { Separator } from "@/components/ui/separator";
 import { ArrowLeft, Eraser, Save, CheckCircle } from "lucide-react";
 import SignatureCanvas from "react-signature-canvas";
@@ -17,6 +19,7 @@ export function SignDocumentPage() {
   const [doc, setDoc] = useState<SafetyDocument | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [signerName, setSignerName] = useState("Demo Admin");
   useEffect(() => {
     const fetchDoc = async () => {
       if (!id) return;
@@ -41,6 +44,10 @@ export function SignDocumentPage() {
       toast.error("Please provide a signature first");
       return;
     }
+    if (!signerName.trim()) {
+      toast.error("Please provide a signer name");
+      return;
+    }
     setIsSubmitting(true);
     try {
       const signatureData = sigCanvas.current?.getTrimmedCanvas().toDataURL('image/png');
@@ -48,7 +55,7 @@ export function SignDocumentPage() {
         method: 'POST',
         body: JSON.stringify({
           userId: "user-123", // Mocked user ID
-          userName: "Demo Admin", // Mocked user name
+          userName: signerName.trim(),
           signatureData
         })
       });
@@ -88,7 +95,7 @@ export function SignDocumentPage() {
           </Button>
           <div>
             <h1 className="text-lg font-semibold text-slate-900 dark:text-slate-100">{doc.title}</h1>
-            <p className="text-xs text-slate-500">Version 1.0 • {doc.dateAdded}</p>
+            <p className="text-xs text-slate-500">Version 1.0 �� {doc.dateAdded}</p>
           </div>
         </div>
         <div className="flex items-center gap-2">
@@ -133,7 +140,7 @@ export function SignDocumentPage() {
             <p className="text-sm text-slate-500 mb-6">
               By signing below, you acknowledge that you have read and understood the contents of this document.
             </p>
-            <Card className="flex-1 border-2 border-dashed border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 overflow-hidden relative mb-4 min-h-[200px]">
+            <Card className="flex-1 border-2 border-dashed border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 overflow-hidden relative mb-4">
               {doc.status === "Signed" ? (
                 <div className="absolute inset-0 flex flex-col items-center justify-center bg-slate-50/50 dark:bg-slate-900/50">
                   <CheckCircle className="h-12 w-12 text-emerald-500 mb-2" />
@@ -151,6 +158,18 @@ export function SignDocumentPage() {
               )}
               {!doc.status && <div className="absolute bottom-2 right-2 text-[10px] text-slate-400 pointer-events-none">Sign here</div>}
             </Card>
+            {doc.status !== "Signed" && (
+              <div className="space-y-2 mb-4">
+                <Label htmlFor="signerName">Signer Name</Label>
+                <Input
+                  id="signerName"
+                  value={signerName}
+                  onChange={(e) => setSignerName(e.target.value)}
+                  placeholder="Enter your full name"
+                  disabled={isSubmitting}
+                />
+              </div>
+            )}
             {doc.status !== "Signed" && (
               <div className="flex gap-3">
                 <Button variant="outline" onClick={clearSignature} className="flex-1" disabled={isSubmitting}>
