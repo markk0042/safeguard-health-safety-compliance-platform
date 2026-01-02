@@ -1,148 +1,147 @@
-// Home page of the app, Currently a demo page for demonstration.
-// Please rewrite this file to implement your own logic. Do not replace or delete it, simply rewrite this HomePage.tsx file.
-import { useEffect } from 'react'
-import { Sparkles } from 'lucide-react'
-import { Button } from '@/components/ui/button'
-import { ThemeToggle } from '@/components/ThemeToggle'
-import { Toaster, toast } from '@/components/ui/sonner'
-import { create } from 'zustand'
-import { useShallow } from 'zustand/react/shallow'
-import { AppLayout } from '@/components/layout/AppLayout'
-
-// Timer store: independent slice with a clear, minimal API, for demonstration
-type TimerState = {
-  isRunning: boolean;
-  elapsedMs: number;
-  start: () => void;
-  pause: () => void;
-  reset: () => void;
-  tick: (deltaMs: number) => void;
-}
-
-const useTimerStore = create<TimerState>((set) => ({
-  isRunning: false,
-  elapsedMs: 0,
-  start: () => set({ isRunning: true }),
-  pause: () => set({ isRunning: false }),
-  reset: () => set({ elapsedMs: 0, isRunning: false }),
-  tick: (deltaMs) => set((s) => ({ elapsedMs: s.elapsedMs + deltaMs })),
-}))
-
-// Counter store: separate slice to showcase multiple stores without coupling
-type CounterState = {
-  count: number;
-  inc: () => void;
-  reset: () => void;
-}
-
-const useCounterStore = create<CounterState>((set) => ({
-  count: 0,
-  inc: () => set((s) => ({ count: s.count + 1 })),
-  reset: () => set({ count: 0 }),
-}))
-
-function formatDuration(ms: number): string {
-  const total = Math.max(0, Math.floor(ms / 1000))
-  const m = Math.floor(total / 60)
-  const s = total % 60
-  return `${m}:${s.toString().padStart(2, '0')}`
-}
-
+import React from "react";
+import { AppLayout } from "@/components/layout/AppLayout";
+import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { MOCK_STATS, MOCK_DOCUMENTS, MOCK_INCIDENTS } from "@/lib/mock-safeguard-data";
+import { ArrowRight, FileText, AlertTriangle, CheckCircle2 } from "lucide-react";
+import { Link } from "react-router-dom";
+import { cn } from "@/lib/utils";
 export function HomePage() {
-  // Select only what is needed to avoid unnecessary re-renders
-  const { isRunning, elapsedMs } = useTimerStore(
-    useShallow((s) => ({ isRunning: s.isRunning, elapsedMs: s.elapsedMs })),
-  )
-  const start = useTimerStore((s) => s.start)
-  const pause = useTimerStore((s) => s.pause)
-  const resetTimer = useTimerStore((s) => s.reset)
-  const count = useCounterStore((s) => s.count)
-  const inc = useCounterStore((s) => s.inc)
-  const resetCount = useCounterStore((s) => s.reset)
-
-  // Drive the timer only while running; avoid update-depth issues with a scoped RAF
-  useEffect(() => {
-    if (!isRunning) return
-    let raf = 0
-    let last = performance.now()
-    const loop = () => {
-      const now = performance.now()
-      const delta = now - last
-      last = now
-      // Read store API directly to keep effect deps minimal and stable
-      useTimerStore.getState().tick(delta)
-      raf = requestAnimationFrame(loop)
-    }
-    raf = requestAnimationFrame(loop)
-    return () => cancelAnimationFrame(raf)
-  }, [isRunning])
-
-  const onPleaseWait = () => {
-    inc()
-    if (!isRunning) {
-      start()
-      toast.success('Building your app…', {
-        description: 'Hang tight, we\'re setting everything up.',
-      })
-    } else {
-      pause()
-      toast.info('Taking a short pause', {
-        description: 'We\'ll continue shortly.',
-      })
-    }
-  }
-
-  const formatted = formatDuration(elapsedMs)
-
+  const pendingDocs = MOCK_DOCUMENTS.filter(d => d.status === "Pending" || d.status === "Overdue");
+  const recentIncidents = MOCK_INCIDENTS.slice(0, 3);
   return (
     <AppLayout>
-      <div className="min-h-screen flex flex-col items-center justify-center bg-background text-foreground p-4 overflow-hidden relative">
-        <ThemeToggle />
-        <div className="absolute inset-0 bg-gradient-rainbow opacity-10 dark:opacity-20 pointer-events-none" />
-        <div className="text-center space-y-8 relative z-10 animate-fade-in">
-          <div className="flex justify-center">
-            <div className="w-16 h-16 rounded-2xl bg-gradient-primary flex items-center justify-center shadow-primary floating">
-              <Sparkles className="w-8 h-8 text-white rotating" />
-            </div>
+      <div className="space-y-8">
+        {/* Header Section */}
+        <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+          <div>
+            <h1 className="text-3xl font-bold tracking-tight text-slate-900 dark:text-slate-100">Dashboard</h1>
+            <p className="text-slate-500 dark:text-slate-400">Welcome back, Admin. Here's your safety overview.</p>
           </div>
-          <h1 className="text-5xl md:text-7xl font-display font-bold text-balance leading-tight">
-            Creating your <span className="text-gradient">app</span>
-          </h1>
-          <p className="text-lg md:text-xl text-muted-foreground max-w-xl mx-auto text-pretty">
-            Your application would be ready soon.
-          </p>
-          <div className="flex justify-center gap-4">
-            <Button 
-              size="lg"
-              onClick={onPleaseWait}
-              className="btn-gradient px-8 py-4 text-lg font-semibold hover:-translate-y-0.5 transition-all duration-200"
-              aria-live="polite"
-            >
-              Please Wait
+          <div className="flex gap-2">
+            <Button asChild variant="outline">
+              <Link to="/incidents">Report Incident</Link>
             </Button>
-          </div>
-          <div className="flex items-center justify-center gap-6 text-sm text-muted-foreground">
-            <div>
-              Time elapsed: <span className="font-medium tabular-nums text-foreground">{formatted}</span>
-            </div>
-            <div>
-              Coins: <span className="font-medium tabular-nums text-foreground">{count}</span>
-            </div>
-          </div>
-          <div className="flex justify-center gap-2">
-            <Button variant="outline" size="sm" onClick={() => { resetTimer(); resetCount(); toast('Reset complete') }}>
-              Reset
-            </Button>
-            <Button variant="outline" size="sm" onClick={() => { inc(); toast('Coin added') }}>
-              Add Coin
+            <Button asChild className="bg-emerald-600 hover:bg-emerald-700 text-white">
+              <Link to="/documents">View Documents</Link>
             </Button>
           </div>
         </div>
-        <footer className="absolute bottom-8 text-center text-muted-foreground/80">
-          <p>Powered by Cloudflare</p>
-        </footer>
-        <Toaster richColors closeButton />
+        {/* Stats Grid */}
+        <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
+          {MOCK_STATS.map((stat, i) => (
+            <Card key={i} className="overflow-hidden border-slate-200 dark:border-slate-800 shadow-sm hover:shadow-md transition-shadow">
+              <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                <CardTitle className="text-sm font-medium text-slate-600 dark:text-slate-400">
+                  {stat.label}
+                </CardTitle>
+                <stat.icon className={cn("h-4 w-4", stat.color)} />
+              </CardHeader>
+              <CardContent>
+                <div className="text-2xl font-bold text-slate-900 dark:text-slate-100">{stat.value}</div>
+                <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
+                  <span className={cn(
+                    "font-medium",
+                    stat.trend === "up" ? "text-emerald-600" : 
+                    stat.trend === "down" ? "text-rose-600" : "text-slate-600"
+                  )}>
+                    {stat.change}
+                  </span>
+                  {stat.trend && " from last month"}
+                </p>
+              </CardContent>
+            </Card>
+          ))}
+        </div>
+        {/* Main Content Grid */}
+        <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-7">
+          {/* Pending Actions */}
+          <Card className="col-span-4 border-slate-200 dark:border-slate-800 shadow-sm">
+            <CardHeader>
+              <CardTitle>Pending Actions</CardTitle>
+              <CardDescription>Documents requiring your attention or signature.</CardDescription>
+            </CardHeader>
+            <CardContent>
+              <div className="space-y-4">
+                {pendingDocs.length > 0 ? (
+                  pendingDocs.slice(0, 4).map((doc) => (
+                    <div key={doc.id} className="flex items-center justify-between rounded-lg border p-4 hover:bg-slate-50 dark:hover:bg-slate-900 transition-colors">
+                      <div className="flex items-center gap-4">
+                        <div className={cn(
+                          "flex h-10 w-10 items-center justify-center rounded-full",
+                          doc.status === "Overdue" ? "bg-rose-100 text-rose-600" : "bg-amber-100 text-amber-600"
+                        )}>
+                          <FileText className="h-5 w-5" />
+                        </div>
+                        <div className="space-y-1">
+                          <p className="text-sm font-medium leading-none text-slate-900 dark:text-slate-100">{doc.title}</p>
+                          <p className="text-xs text-slate-500 dark:text-slate-400">
+                            Due: {doc.dueDate || "No date"} • {doc.type}
+                          </p>
+                        </div>
+                      </div>
+                      <Button asChild size="sm" variant={doc.status === "Overdue" ? "destructive" : "default"} className={doc.status !== "Overdue" ? "bg-slate-900 text-white hover:bg-slate-800" : ""}>
+                        <Link to={`/documents/${doc.id}/sign`}>Sign Now</Link>
+                      </Button>
+                    </div>
+                  ))
+                ) : (
+                  <div className="flex flex-col items-center justify-center py-8 text-center">
+                    <CheckCircle2 className="h-12 w-12 text-emerald-500 mb-3" />
+                    <p className="text-lg font-medium text-slate-900">All caught up!</p>
+                    <p className="text-sm text-slate-500">You have no pending documents to sign.</p>
+                  </div>
+                )}
+              </div>
+            </CardContent>
+          </Card>
+          {/* Recent Incidents */}
+          <Card className="col-span-3 border-slate-200 dark:border-slate-800 shadow-sm">
+            <CardHeader>
+              <CardTitle>Recent Incidents</CardTitle>
+              <CardDescription>Latest safety reports and hazards.</CardDescription>
+            </CardHeader>
+            <CardContent>
+              <div className="space-y-6">
+                {recentIncidents.map((incident) => (
+                  <div key={incident.id} className="flex items-start gap-4">
+                    <div className={cn(
+                      "mt-0.5 flex h-2 w-2 shrink-0 rounded-full",
+                      incident.status === "Open" ? "bg-rose-500" : 
+                      incident.status === "Investigating" ? "bg-amber-500" : "bg-emerald-500"
+                    )} />
+                    <div className="space-y-1">
+                      <p className="text-sm font-medium leading-none text-slate-900 dark:text-slate-100">
+                        {incident.type} at {incident.location}
+                      </p>
+                      <p className="text-xs text-slate-500 dark:text-slate-400 line-clamp-2">
+                        {incident.description}
+                      </p>
+                      <div className="flex items-center gap-2 pt-1">
+                        <span className="text-[10px] font-medium uppercase tracking-wider text-slate-500">
+                          {incident.date}
+                        </span>
+                        <span className={cn(
+                          "text-[10px] font-medium px-1.5 py-0.5 rounded-full",
+                          incident.status === "Open" ? "bg-rose-100 text-rose-700" : 
+                          incident.status === "Investigating" ? "bg-amber-100 text-amber-700" : "bg-emerald-100 text-emerald-700"
+                        )}>
+                          {incident.status}
+                        </span>
+                      </div>
+                    </div>
+                  </div>
+                ))}
+                <Button asChild variant="ghost" className="w-full justify-start text-slate-500 hover:text-slate-900 pl-0">
+                  <Link to="/incidents" className="flex items-center gap-2">
+                    View all incidents <ArrowRight className="h-4 w-4" />
+                  </Link>
+                </Button>
+              </div>
+            </CardContent>
+          </Card>
+        </div>
       </div>
     </AppLayout>
-  )
+  );
 }

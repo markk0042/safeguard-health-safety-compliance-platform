@@ -11,16 +11,40 @@ import { ErrorBoundary } from '@/components/ErrorBoundary';
 import { RouteErrorBoundary } from '@/components/RouteErrorBoundary';
 import '@/index.css'
 import { HomePage } from '@/pages/HomePage'
-
+import { DocumentsPage } from '@/pages/DocumentsPage'
+import { SignDocumentPage } from '@/pages/SignDocumentPage'
+import { IncidentsPage } from '@/pages/IncidentsPage'
 const router = createBrowserRouter([
   {
     path: "/",
     element: <HomePage />,
     errorElement: <RouteErrorBoundary />,
   },
+  {
+    path: "/documents",
+    element: <DocumentsPage />,
+    errorElement: <RouteErrorBoundary />,
+  },
+  {
+    path: "/documents/:id/sign",
+    element: <SignDocumentPage />,
+    errorElement: <RouteErrorBoundary />,
+  },
+  {
+    path: "/incidents",
+    element: <IncidentsPage />,
+    errorElement: <RouteErrorBoundary />,
+  },
+  // Fallback for demo links
+  {
+    path: "/compliance",
+    element: <HomePage />, // Placeholder
+  },
+  {
+    path: "/settings",
+    element: <HomePage />, // Placeholder
+  }
 ]);
-
-// Do not touch this code
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <ErrorBoundary>
@@ -28,4 +52,3 @@ createRoot(document.getElementById('root')!).render(
     </ErrorBoundary>
   </StrictMode>,
 )
-   
