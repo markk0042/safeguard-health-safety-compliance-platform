@@ -170,9 +170,9 @@ export function SignDocumentPage() {
               By signing below, you acknowledge that you have read and understood the contents of this document.
             </p>
             {/* Signature Container with ResizeObserver Ref */}
-            <Card 
+            <Card
               ref={containerRef}
-              className="flex-1 border-2 border-dashed border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 overflow-hidden relative mb-4 min-h-[200px]"
+              className="flex-1 border-2 border-dashed border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 overflow-hidden relative mb-4"
             >
               {doc.status === "Signed" ? (
                 <div className="absolute inset-0 flex flex-col items-center justify-center bg-slate-50/50 dark:bg-slate-900/50">
@@ -180,19 +180,16 @@ export function SignDocumentPage() {
                   <p className="font-medium text-emerald-700">Signed on {doc.dateAdded}</p>
                 </div>
               ) : (
-                // Only render canvas if we have dimensions to avoid 0x0 issues or flickering
-                canvasSize.width > 0 && (
-                  <SignatureCanvas
-                    ref={sigCanvas}
-                    penColor={isDark ? "white" : "black"}
-                    canvasProps={{
-                      width: canvasSize.width,
-                      height: canvasSize.height,
-                      className: "cursor-crosshair block" // block to remove inline-block spacing
-                    }}
-                    backgroundColor="transparent"
-                  />
-                )
+                <SignatureCanvas
+                  ref={sigCanvas}
+                  penColor={isDark ? "white" : "black"}
+                  canvasProps={{
+                    width: canvasSize.width,
+                    height: canvasSize.height,
+                    className: "cursor-crosshair block" // block to remove inline-block spacing
+                  }}
+                  backgroundColor="transparent"
+                />
               )}
               {!doc.status && <div className="absolute bottom-2 right-2 text-[10px] text-slate-400 pointer-events-none">Sign here</div>}
             </Card>
