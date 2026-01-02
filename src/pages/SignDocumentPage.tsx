@@ -6,7 +6,7 @@ import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Separator } from "@/components/ui/separator";
-import { ArrowLeft, Eraser, Save, CheckCircle } from "lucide-react";
+import { ArrowLeft, Eraser, Save, CheckCircle, PenTool } from "lucide-react";
 import SignatureCanvas from "react-signature-canvas";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
@@ -24,7 +24,9 @@ export function SignDocumentPage() {
   const [isLoading, setIsLoading] = useState(true);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [signerName, setSignerName] = useState("Demo Admin");
-  const [canvasSize, setCanvasSize] = useState({ width: 0, height: 0 });
+  // Initialize with a safe default so it renders immediately even before resize observer fires
+  const [canvasSize, setCanvasSize] = useState({ width: 600, height: 300 });
+  const [isDrawing, setIsDrawing] = useState(false);
   useEffect(() => {
     const fetchDoc = async () => {
       if (!id) return;
@@ -45,25 +47,42 @@ export function SignDocumentPage() {
   useEffect(() => {
     const container = containerRef.current;
     if (!container) return;
-    const observer = new ResizeObserver((entries) => {
-      const entry = entries[0];
-      if (entry) {
-        const { width, height } = entry.contentRect;
-        if (width > 0 && height > 0) {
-          setCanvasSize(prev => {
-            if (Math.abs(prev.width - width) < 2 && Math.abs(prev.height - height) < 2) {
-              return prev;
-            }
-            return { width, height };
-          });
-        }
+    const updateSize = () => {
+      const { width, height } = container.getBoundingClientRect();
+      // Only update if dimensions are valid and significantly different (>5px)
+      // This prevents infinite render loops from micro-adjustments
+      if (width > 0 && height > 0) {
+        setCanvasSize(prev => {
+          if (Math.abs(prev.width - width) < 5 && Math.abs(prev.height - height) < 5) {
+            return prev;
+          }
+          return { width, height };
+        });
       }
-    });
+    };
+    // Initial measure
+    updateSize();
+    const observer = new ResizeObserver(updateSize);
     observer.observe(container);
     return () => observer.disconnect();
-  }, [isLoading]);
+  }, [isLoading]); // Re-run if loading state changes (layout might shift)
+  // Force clear/init on mount and when size changes to ensure context is ready
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      if (sigCanvas.current) {
+        // We don't want to clear if the user has already drawn something and we just re-rendered
+        // But resizing the canvas (via props) clears it anyway in HTML5.
+        // This ensures the internal state of the library matches the DOM.
+        if (!isDrawing) {
+            sigCanvas.current.clear();
+        }
+      }
+    }, 100);
+    return () => clearTimeout(timer);
+  }, [canvasSize, isDrawing]);
   const clearSignature = () => {
     sigCanvas.current?.clear();
+    setIsDrawing(false);
   };
   const saveSignature = async () => {
     if (!sigCanvas.current || sigCanvas.current.isEmpty()) {
@@ -111,10 +130,9 @@ export function SignDocumentPage() {
   }
   if (!doc) return null;
   return (
-    <AppLayout 
-      container={true} 
+    <AppLayout
+      container={false}
       className="h-screen flex flex-col bg-slate-50 dark:bg-slate-950 overflow-hidden"
-      contentClassName="max-w-none p-0 m-0 w-full h-full flex flex-col flex-1"
     >
       {/* Header */}
       <header className="flex items-center justify-between px-6 py-4 bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 shrink-0 z-10">
@@ -163,7 +181,7 @@ export function SignDocumentPage() {
           </div>
         </div>
         {/* Signature Panel (Right/Bottom) */}
-        <div className="w-full lg:w-[400px] bg-slate-50 dark:bg-slate-950 border-t lg:border-t-0 lg:border-l border-slate-200 dark:border-slate-800 flex flex-col shrink-0 z-20 shadow-[0_-4px_6px_-1px_rgba(0,0,0,0.1)] lg:shadow-none h-[40vh] lg:h-auto">
+        <div className="w-full lg:w-[400px] bg-slate-50 dark:bg-slate-950 border-t lg:border-t-0 lg:border-l border-slate-200 dark:border-slate-800 flex flex-col shrink-0 z-20 shadow-[0_-4px_6px_-1px_rgba(0,0,0,0.1)] lg:shadow-none h-[45vh] lg:h-auto">
           <div className="p-6 flex-1 flex flex-col overflow-y-auto">
             <h3 className="font-semibold text-slate-900 dark:text-slate-100 mb-2">Acknowledge & Sign</h3>
             <p className="text-sm text-slate-500 mb-6">
@@ -172,7 +190,7 @@ export function SignDocumentPage() {
             {/* Signature Container */}
             <Card
               ref={containerRef}
-              className="flex-1 border-2 border-dashed border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 relative mb-4 shadow-sm"
+              className="flex-1 border-2 border-dashed border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 relative mb-4 shadow-sm overflow-hidden"
             >
               {doc.status === "Signed" ? (
                 <div className="absolute inset-0 flex flex-col items-center justify-center bg-slate-50/50 dark:bg-slate-900/50">
@@ -181,26 +199,33 @@ export function SignDocumentPage() {
                 </div>
               ) : (
                 <>
-                  {canvasSize.width > 0 && canvasSize.height > 0 && (
-                    <SignatureCanvas
-                      ref={sigCanvas}
-                      penColor={isDark ? "white" : "black"}
-                      canvasProps={{
-                        width: canvasSize.width,
-                        height: canvasSize.height,
-                        className: "cursor-crosshair block",
-                        style: {
-                          width: '100%',
-                          height: '100%',
-                          touchAction: "none"
-                        }
-                      }}
-                      backgroundColor="transparent"
-                    />
+                  {/* Placeholder Text - Hidden when drawing starts */}
+                  {!isDrawing && (
+                    <div className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none select-none text-slate-400">
+                      <PenTool className="h-8 w-8 mb-2 opacity-50" />
+                      <p className="text-sm font-medium">Sign Here</p>
+                    </div>
                   )}
-                  <div className="absolute bottom-2 right-2 text-[10px] text-slate-400 pointer-events-none select-none">
-                    Sign here
-                  </div>
+                  {/* 
+                      CRITICAL: touch-action: none is required for the canvas to capture touch events 
+                      instead of scrolling the page.
+                  */}
+                  <SignatureCanvas
+                    ref={sigCanvas}
+                    penColor={isDark ? "white" : "black"}
+                    onBegin={() => setIsDrawing(true)}
+                    canvasProps={{
+                      width: canvasSize.width,
+                      height: canvasSize.height,
+                      className: "cursor-crosshair block touch-none",
+                      style: {
+                        width: '100%',
+                        height: '100%',
+                        touchAction: "none"
+                      }
+                    }}
+                    backgroundColor="transparent"
+                  />
                 </>
               )}
             </Card>
