@@ -130,8 +130,8 @@ export function SignDocumentPage() {
   }
   if (!doc) return null;
   return (
-    <AppLayout
-      container={false}
+    <AppLayout 
+      container={false} 
       className="h-screen flex flex-col bg-slate-50 dark:bg-slate-950 overflow-hidden"
     >
       {/* Header */}
@@ -181,16 +181,22 @@ export function SignDocumentPage() {
           </div>
         </div>
         {/* Signature Panel (Right/Bottom) */}
-        <div className="w-full lg:w-[400px] bg-slate-50 dark:bg-slate-950 border-t lg:border-t-0 lg:border-l border-slate-200 dark:border-slate-800 flex flex-col shrink-0 z-20 shadow-[0_-4px_6px_-1px_rgba(0,0,0,0.1)] lg:shadow-none h-[45vh] lg:h-auto">
+        {/* 
+            UPDATED SIZING:
+            - lg:w-[550px] (was 400px) for wider desktop view
+            - h-[55vh] (was 45vh) for taller mobile view
+        */}
+        <div className="w-full lg:w-[550px] bg-slate-50 dark:bg-slate-950 border-t lg:border-t-0 lg:border-l border-slate-200 dark:border-slate-800 flex flex-col shrink-0 z-20 shadow-[0_-4px_6px_-1px_rgba(0,0,0,0.1)] lg:shadow-none h-[55vh] lg:h-auto">
           <div className="p-6 flex-1 flex flex-col overflow-y-auto">
             <h3 className="font-semibold text-slate-900 dark:text-slate-100 mb-2">Acknowledge & Sign</h3>
             <p className="text-sm text-slate-500 mb-6">
               By signing below, you acknowledge that you have read and understood the contents of this document.
             </p>
             {/* Signature Container */}
-            <Card
+            {/* Added min-h-[320px] to ensure canvas is always large enough */}
+            <Card 
               ref={containerRef}
-              className="flex-1 border-2 border-dashed border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 relative mb-4 shadow-sm overflow-hidden"
+              className="flex-1 min-h-[320px] border-2 border-dashed border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 relative mb-4 shadow-sm overflow-hidden"
             >
               {doc.status === "Signed" ? (
                 <div className="absolute inset-0 flex flex-col items-center justify-center bg-slate-50/50 dark:bg-slate-900/50">
@@ -210,7 +216,7 @@ export function SignDocumentPage() {
                       CRITICAL: touch-action: none is required for the canvas to capture touch events 
                       instead of scrolling the page.
                   */}
-                  <SignatureCanvas
+                  <SignatureCanvas 
                     ref={sigCanvas}
                     penColor={isDark ? "white" : "black"}
                     onBegin={() => setIsDrawing(true)}
@@ -218,8 +224,8 @@ export function SignDocumentPage() {
                       width: canvasSize.width,
                       height: canvasSize.height,
                       className: "cursor-crosshair block touch-none",
-                      style: {
-                        width: '100%',
+                      style: { 
+                        width: '100%', 
                         height: '100%',
                         touchAction: "none"
                       }
@@ -233,9 +239,9 @@ export function SignDocumentPage() {
               <div className="space-y-4 shrink-0">
                 <div className="space-y-2">
                   <Label htmlFor="signerName">Signer Name</Label>
-                  <Input
-                    id="signerName"
-                    value={signerName}
+                  <Input 
+                    id="signerName" 
+                    value={signerName} 
                     onChange={(e) => setSignerName(e.target.value)}
                     placeholder="Enter your full name"
                     disabled={isSubmitting}
