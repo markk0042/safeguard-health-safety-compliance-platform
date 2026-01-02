@@ -66,7 +66,8 @@ export class IncidentEntity extends IndexedEntity<Incident> {
     status: "Open",
     reportedBy: "",
     description: "",
-    createdAt: 0
+    createdAt: 0,
+    images: []
   };
   // No seed data for incidents initially, or we could add some
   static seedData: Incident[] = [
@@ -78,7 +79,8 @@ export class IncidentEntity extends IndexedEntity<Incident> {
       status: "Open",
       reportedBy: "John Doe",
       description: "Pallet stacked too high, nearly tipped over.",
-      createdAt: Date.now()
+      createdAt: Date.now(),
+      images: []
     }
   ];
 }

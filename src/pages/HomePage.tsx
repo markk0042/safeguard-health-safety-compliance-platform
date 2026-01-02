@@ -3,7 +3,7 @@ import { AppLayout } from "@/components/layout/AppLayout";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { ArrowRight, FileText, AlertTriangle, CheckCircle2, Clock, CheckCircle } from "lucide-react";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { cn } from "@/lib/utils";
 import { api } from "@/lib/api-client";
 import type { SafetyDocument, Incident } from "@shared/types";
@@ -19,6 +19,7 @@ interface DashboardStats {
 export function HomePage() {
   const [stats, setStats] = useState<DashboardStats | null>(null);
   const [isLoading, setIsLoading] = useState(true);
+  const navigate = useNavigate();
   useEffect(() => {
     const fetchStats = async () => {
       try {
@@ -59,6 +60,7 @@ export function HomePage() {
       trend: "up",
       icon: CheckCircle,
       color: "text-emerald-600",
+      link: "/compliance"
     },
     {
       label: "Pending Actions",
@@ -67,6 +69,7 @@ export function HomePage() {
       trend: stats?.pendingActions ? "down" : "neutral",
       icon: Clock,
       color: "text-amber-600",
+      link: "/documents?tab=pending"
     },
     {
       label: "Open Incidents",
@@ -75,6 +78,7 @@ export function HomePage() {
       trend: stats?.openIncidents ? "down" : "neutral",
       icon: AlertTriangle,
       color: "text-blue-600",
+      link: "/incidents"
     },
     {
       label: "Total Documents",
@@ -83,6 +87,7 @@ export function HomePage() {
       trend: "up",
       icon: FileText,
       color: "text-slate-600",
+      link: "/documents"
     },
   ];
   return (
@@ -106,7 +111,11 @@ export function HomePage() {
         {/* Stats Grid */}
         <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
           {statCards.map((stat, i) => (
-            <Card key={i} className="overflow-hidden border-slate-200 dark:border-slate-800 shadow-sm hover:shadow-md transition-shadow">
+            <Card 
+              key={i} 
+              className="overflow-hidden border-slate-200 dark:border-slate-800 shadow-sm hover:shadow-md transition-all cursor-pointer hover:scale-[1.02]"
+              onClick={() => navigate(stat.link)}
+            >
               <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
                 <CardTitle className="text-sm font-medium text-slate-600 dark:text-slate-400">
                   {stat.label}

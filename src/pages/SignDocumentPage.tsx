@@ -49,21 +49,29 @@ export function SignDocumentPage() {
     const observer = new ResizeObserver((entries) => {
       const entry = entries[0];
       if (entry) {
-        // Use contentRect for precise content box dimensions (excluding borders/padding)
-        // This ensures 1:1 pixel mapping for sharp signatures
+        // Use contentRect for precise content box dimensions
         const { width, height } = entry.contentRect;
-        setCanvasSize(prev => {
-          // Only update if dimensions actually changed to avoid render loops
-          if (Math.abs(prev.width - width) < 1 && Math.abs(prev.height - height) < 1) {
-            return prev;
-          }
-          return { width, height };
-        });
+        // Only update if dimensions are valid and actually changed
+        if (width > 0 && height > 0) {
+          setCanvasSize(prev => {
+            if (Math.abs(prev.width - width) < 2 && Math.abs(prev.height - height) < 2) {
+              return prev;
+            }
+            return { width, height };
+          });
+        }
       }
     });
     observer.observe(container);
     return () => observer.disconnect();
   }, []);
+  // Clear canvas when size changes to prevent distortion, but only if not signed
+  useEffect(() => {
+    if (canvasSize.width > 0 && canvasSize.height > 0 && sigCanvas.current) {
+      // Optional: clear on resize if needed, or just let it redraw
+      // sigCanvas.current.clear(); 
+    }
+  }, [canvasSize]);
   const clearSignature = () => {
     sigCanvas.current?.clear();
   };
@@ -79,7 +87,6 @@ export function SignDocumentPage() {
     setIsSubmitting(true);
     try {
       // Get signature as PNG
-      // getTrimmedCanvas() returns a canvas with only the signature (no extra whitespace)
       const signatureData = sigCanvas.current?.getTrimmedCanvas().toDataURL('image/png');
       await api(`/api/documents/${id}/sign`, {
         method: 'POST',
@@ -124,7 +131,7 @@ export function SignDocumentPage() {
           </Button>
           <div>
             <h1 className="text-lg font-semibold text-slate-900 dark:text-slate-100">{doc.title}</h1>
-            <p className="text-xs text-slate-500">Version 1.0 ��� {doc.dateAdded}</p>
+            <p className="text-xs text-slate-500">Version 1.0 • {doc.dateAdded}</p>
           </div>
         </div>
         <div className="flex items-center gap-2">
@@ -170,9 +177,10 @@ export function SignDocumentPage() {
               By signing below, you acknowledge that you have read and understood the contents of this document.
             </p>
             {/* Signature Container with ResizeObserver Ref */}
-            <Card
+            {/* Added min-h-[200px] to ensure it has size before JS loads */}
+            <Card 
               ref={containerRef}
-              className="flex-1 border-2 border-dashed border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 overflow-hidden relative mb-4"
+              className="flex-1 min-h-[200px] border-2 border-dashed border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 overflow-hidden relative mb-4"
             >
               {doc.status === "Signed" ? (
                 <div className="absolute inset-0 flex flex-col items-center justify-center bg-slate-50/50 dark:bg-slate-900/50">
@@ -186,7 +194,7 @@ export function SignDocumentPage() {
                   canvasProps={{
                     width: canvasSize.width,
                     height: canvasSize.height,
-                    className: "cursor-crosshair block" // block to remove inline-block spacing
+                    className: "cursor-crosshair block touch-none" // touch-none is critical for mobile
                   }}
                   backgroundColor="transparent"
                 />

@@ -29,6 +29,7 @@ export interface Incident {
   reportedBy: string;
   description: string;
   createdAt: number;
+  images?: string[]; // Base64 encoded images
 }
 export interface AuditLog {
   id: string;

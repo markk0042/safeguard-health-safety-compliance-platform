@@ -10,7 +10,7 @@ import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import { FileText, Search, Download, Eye, PenTool, Plus } from "lucide-react";
-import { Link } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import { cn } from "@/lib/utils";
 import { api } from "@/lib/api-client";
 import type { SafetyDocument } from "@shared/types";
@@ -22,6 +22,7 @@ export function DocumentsPage() {
   const [activeTab, setActiveTab] = useState("all");
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [searchParams] = useSearchParams();
   // Form State
   const [newDoc, setNewDoc] = useState({
     title: "",
@@ -29,6 +30,13 @@ export function DocumentsPage() {
     dueDate: "",
     description: ""
   });
+  // Handle query params for deep linking
+  useEffect(() => {
+    const tab = searchParams.get('tab');
+    if (tab && ['all', 'pending', 'signed'].includes(tab)) {
+      setActiveTab(tab);
+    }
+  }, [searchParams]);
   const fetchDocuments = async () => {
     try {
       setIsLoading(true);
@@ -65,7 +73,7 @@ export function DocumentsPage() {
     }
   };
   const filteredDocs = documents.filter(doc => {
-    const matchesSearch = doc.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
+    const matchesSearch = doc.title.toLowerCase().includes(searchQuery.toLowerCase()) || 
                           doc.type.toLowerCase().includes(searchQuery.toLowerCase());
     const matchesTab = activeTab === "all" ? true :
                        activeTab === "pending" ? (doc.status === "Pending" || doc.status === "Overdue") :
@@ -101,19 +109,19 @@ export function DocumentsPage() {
                   <div className="grid gap-4 py-4">
                     <div className="grid gap-2">
                       <Label htmlFor="title">Document Title</Label>
-                      <Input 
-                        id="title" 
+                      <Input
+                        id="title"
                         value={newDoc.title}
                         onChange={(e) => setNewDoc({...newDoc, title: e.target.value})}
-                        placeholder="e.g. Fire Safety Policy 2025" 
-                        required 
+                        placeholder="e.g. Fire Safety Policy 2025"
+                        required
                       />
                     </div>
                     <div className="grid grid-cols-2 gap-4">
                       <div className="grid gap-2">
                         <Label htmlFor="type">Type</Label>
-                        <Select 
-                          value={newDoc.type} 
+                        <Select
+                          value={newDoc.type}
                           onValueChange={(val) => setNewDoc({...newDoc, type: val})}
                         >
                           <SelectTrigger>
@@ -129,8 +137,8 @@ export function DocumentsPage() {
                       </div>
                       <div className="grid gap-2">
                         <Label htmlFor="dueDate">Due Date (Optional)</Label>
-                        <Input 
-                          id="dueDate" 
+                        <Input
+                          id="dueDate"
                           type="date"
                           value={newDoc.dueDate}
                           onChange={(e) => setNewDoc({...newDoc, dueDate: e.target.value})}
@@ -139,8 +147,8 @@ export function DocumentsPage() {
                     </div>
                     <div className="grid gap-2">
                       <Label htmlFor="description">Description</Label>
-                      <Textarea 
-                        id="description" 
+                      <Textarea
+                        id="description"
                         placeholder="Brief description of the document..."
                         value={newDoc.description}
                         onChange={(e) => setNewDoc({...newDoc, description: e.target.value})}
@@ -160,14 +168,14 @@ export function DocumentsPage() {
         <div className="flex flex-col gap-4 md:flex-row md:items-center justify-between">
           <div className="relative w-full md:w-96">
             <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-slate-500" />
-            <Input
-              placeholder="Search documents..."
+            <Input 
+              placeholder="Search documents..." 
               className="pl-9 bg-white dark:bg-slate-950"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
             />
           </div>
-          <Tabs defaultValue="all" className="w-full md:w-auto" onValueChange={setActiveTab}>
+          <Tabs value={activeTab} className="w-full md:w-auto" onValueChange={setActiveTab}>
             <TabsList>
               <TabsTrigger value="all">All Documents</TabsTrigger>
               <TabsTrigger value="pending">Pending</TabsTrigger>

@@ -16,7 +16,7 @@ import {
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { AlertTriangle, Plus, Search, MapPin, Calendar } from "lucide-react";
+import { AlertTriangle, Plus, Search, MapPin, Calendar, Image as ImageIcon, X } from "lucide-react";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
 import { api } from "@/lib/api-client";
@@ -33,6 +33,7 @@ export function IncidentsPage() {
     date: "",
     description: ""
   });
+  const [selectedImages, setSelectedImages] = useState<string[]>([]);
   const fetchIncidents = async () => {
     try {
       setIsLoading(true);
@@ -48,6 +49,36 @@ export function IncidentsPage() {
   useEffect(() => {
     fetchIncidents();
   }, []);
+  const handleImageUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const files = e.target.files;
+    if (!files || files.length === 0) return;
+    // Limit total images to avoid storage issues
+    if (selectedImages.length + files.length > 5) {
+      toast.error("Maximum 5 images allowed per incident");
+      return;
+    }
+    const promises: Promise<string>[] = [];
+    Array.from(files).forEach(file => {
+      // Basic size check (e.g., 2MB)
+      if (file.size > 2 * 1024 * 1024) {
+        toast.error(`File ${file.name} is too large (max 2MB)`);
+        return;
+      }
+      const reader = new FileReader();
+      promises.push(new Promise((resolve) => {
+        reader.onload = (e) => {
+          if (e.target?.result) resolve(e.target.result as string);
+        };
+        reader.readAsDataURL(file);
+      }));
+    });
+    Promise.all(promises).then(images => {
+      setSelectedImages(prev => [...prev, ...images]);
+    });
+  };
+  const removeImage = (index: number) => {
+    setSelectedImages(prev => prev.filter((_, i) => i !== index));
+  };
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!newIncident.description.trim()) return;
@@ -57,7 +88,8 @@ export function IncidentsPage() {
         method: 'POST',
         body: JSON.stringify({
           ...newIncident,
-          reportedBy: "Demo Admin" // Mocked user
+          reportedBy: "Demo Admin", // Mocked user
+          images: selectedImages
         })
       });
       toast.success("Incident reported successfully", {
@@ -65,6 +97,7 @@ export function IncidentsPage() {
       });
       setIsDialogOpen(false);
       setNewIncident({ type: "Near Miss", location: "", date: "", description: "" });
+      setSelectedImages([]);
       fetchIncidents(); // Refresh list
     } catch (error) {
       console.error("Failed to report incident:", error);
@@ -87,7 +120,7 @@ export function IncidentsPage() {
                 <Plus className="h-4 w-4" /> Report Incident
               </Button>
             </DialogTrigger>
-            <DialogContent className="sm:max-w-[500px]">
+            <DialogContent className="sm:max-w-[600px] max-h-[90vh] overflow-y-auto">
               <form onSubmit={handleSubmit}>
                 <DialogHeader>
                   <DialogTitle>Report Safety Incident</DialogTitle>
@@ -98,7 +131,7 @@ export function IncidentsPage() {
                 <div className="grid gap-4 py-4">
                   <div className="grid grid-cols-4 items-center gap-4">
                     <Label htmlFor="type" className="text-right">Type</Label>
-                    <Select 
+                    <Select
                       value={newIncident.type}
                       onValueChange={(val) => setNewIncident({...newIncident, type: val})}
                     >
@@ -114,36 +147,78 @@ export function IncidentsPage() {
                   </div>
                   <div className="grid grid-cols-4 items-center gap-4">
                     <Label htmlFor="location" className="text-right">Location</Label>
-                    <Input 
-                      id="location" 
-                      placeholder="e.g. Warehouse A" 
-                      className="col-span-3" 
-                      required 
+                    <Input
+                      id="location"
+                      placeholder="e.g. Warehouse A"
+                      className="col-span-3"
+                      required
                       value={newIncident.location}
                       onChange={(e) => setNewIncident({...newIncident, location: e.target.value})}
                     />
                   </div>
                   <div className="grid grid-cols-4 items-center gap-4">
                     <Label htmlFor="date" className="text-right">Date/Time</Label>
-                    <Input 
-                      id="date" 
-                      type="datetime-local" 
-                      className="col-span-3" 
-                      required 
+                    <Input
+                      id="date"
+                      type="datetime-local"
+                      className="col-span-3"
+                      required
                       value={newIncident.date}
                       onChange={(e) => setNewIncident({...newIncident, date: e.target.value})}
                     />
                   </div>
                   <div className="grid grid-cols-4 items-start gap-4">
                     <Label htmlFor="description" className="text-right pt-2">Description</Label>
-                    <Textarea 
-                      id="description" 
-                      placeholder="Describe what happened..." 
-                      className="col-span-3" 
-                      required 
+                    <Textarea
+                      id="description"
+                      placeholder="Describe what happened..."
+                      className="col-span-3"
+                      required
                       value={newIncident.description}
                       onChange={(e) => setNewIncident({...newIncident, description: e.target.value})}
                     />
+                  </div>
+                  {/* Image Upload Section */}
+                  <div className="grid grid-cols-4 items-start gap-4">
+                    <Label htmlFor="images" className="text-right pt-2">Photos</Label>
+                    <div className="col-span-3 space-y-3">
+                      <div className="flex items-center gap-2">
+                        <Input
+                          id="images"
+                          type="file"
+                          accept="image/*"
+                          multiple
+                          className="hidden"
+                          onChange={handleImageUpload}
+                        />
+                        <Button 
+                          type="button" 
+                          variant="outline" 
+                          size="sm"
+                          onClick={() => document.getElementById('images')?.click()}
+                          className="w-full border-dashed"
+                        >
+                          <ImageIcon className="h-4 w-4 mr-2" />
+                          Attach Images
+                        </Button>
+                      </div>
+                      {selectedImages.length > 0 && (
+                        <div className="grid grid-cols-3 gap-2">
+                          {selectedImages.map((img, idx) => (
+                            <div key={idx} className="relative group aspect-square rounded-md overflow-hidden border border-slate-200 dark:border-slate-700">
+                              <img src={img} alt={`Preview ${idx}`} className="w-full h-full object-cover" />
+                              <button
+                                type="button"
+                                onClick={() => removeImage(idx)}
+                                className="absolute top-1 right-1 bg-black/50 hover:bg-black/70 text-white rounded-full p-1 opacity-0 group-hover:opacity-100 transition-opacity"
+                              >
+                                <X className="h-3 w-3" />
+                              </button>
+                            </div>
+                          ))}
+                        </div>
+                      )}
+                    </div>
                   </div>
                 </div>
                 <DialogFooter>
@@ -201,6 +276,16 @@ export function IncidentsPage() {
                         {incident.status}
                       </Badge>
                     </div>
+                    {/* Display Attached Images */}
+                    {incident.images && incident.images.length > 0 && (
+                      <div className="flex gap-2 mb-4 overflow-x-auto pb-2">
+                        {incident.images.map((img, idx) => (
+                          <div key={idx} className="h-16 w-16 shrink-0 rounded-md overflow-hidden border border-slate-200 dark:border-slate-700">
+                            <img src={img} alt="Evidence" className="h-full w-full object-cover" />
+                          </div>
+                        ))}
+                      </div>
+                    )}
                     <div className="flex flex-wrap gap-4 text-sm text-slate-500">
                       <div className="flex items-center gap-1">
                         <MapPin className="h-4 w-4" />

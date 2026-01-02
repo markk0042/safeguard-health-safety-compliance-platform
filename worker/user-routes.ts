@@ -103,7 +103,8 @@ export function userRoutes(app: Hono<{ Bindings: Env }>) {
       status: "Open",
       reportedBy: body.reportedBy || "Anonymous",
       description: body.description.trim(),
-      createdAt: Date.now()
+      createdAt: Date.now(),
+      images: body.images || []
     };
     return ok(c, await IncidentEntity.create(c.env, newIncident));
   });
