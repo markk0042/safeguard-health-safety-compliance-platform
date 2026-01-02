@@ -17,7 +17,6 @@ export function SignDocumentPage() {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
   const { isDark } = useTheme();
-  // Use any for ref to avoid type issues if @types/react-signature-canvas is missing
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const sigCanvas = useRef<any>(null);
   const containerRef = useRef<HTMLDivElement>(null);
@@ -52,7 +51,8 @@ export function SignDocumentPage() {
         // Use contentRect for precise content box dimensions
         const { width, height } = entry.contentRect;
         // Only update if dimensions are valid and actually changed significantly
-        if (width > 0 && height > 0) {
+        // We check > 10 to avoid tiny layout shifts or initial zero states
+        if (width > 10 && height > 10) {
           setCanvasSize(prev => {
             if (Math.abs(prev.width - width) < 2 && Math.abs(prev.height - height) < 2) {
               return prev;
@@ -115,9 +115,9 @@ export function SignDocumentPage() {
   }
   if (!doc) return null;
   return (
-    <AppLayout container={false} className="h-screen flex flex-col bg-slate-50 dark:bg-slate-950">
+    <AppLayout container={false} className="h-screen flex flex-col bg-slate-50 dark:bg-slate-950 overflow-hidden">
       {/* Header */}
-      <header className="flex items-center justify-between px-6 py-4 bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 shrink-0">
+      <header className="flex items-center justify-between px-6 py-4 bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 shrink-0 z-10">
         <div className="flex items-center gap-4">
           <Button variant="ghost" size="icon" onClick={() => navigate(-1)}>
             <ArrowLeft className="h-5 w-5" />
@@ -137,10 +137,12 @@ export function SignDocumentPage() {
         </div>
       </header>
       {/* Main Content - Split View */}
-      <div className="flex-1 flex flex-col lg:flex-row overflow-hidden">
+      <div className="flex-1 flex flex-col lg:flex-row overflow-hidden w-full h-full">
         {/* Document Viewer (Left/Top) */}
-        <div className="flex-1 overflow-y-auto p-6 lg:p-10 bg-white dark:bg-slate-900 shadow-sm lg:mr-1">
-          <div className="max-w-3xl mx-auto space-y-6">
+        {/* Added min-h-0 to allow scrolling in flex container */}
+        {/* Added touch-pan-y to allow vertical scrolling on touch devices */}
+        <div className="flex-1 overflow-y-auto min-h-0 p-6 lg:p-10 bg-white dark:bg-slate-900 shadow-sm lg:mr-1 touch-pan-y">
+          <div className="max-w-3xl mx-auto space-y-6 pb-10">
             <div className="prose prose-slate dark:prose-invert max-w-none">
               <h1>{doc.title}</h1>
               <p className="lead">{doc.description}</p>
@@ -163,17 +165,18 @@ export function SignDocumentPage() {
           </div>
         </div>
         {/* Signature Panel (Right/Bottom) */}
-        <div className="w-full lg:w-[400px] bg-slate-50 dark:bg-slate-950 border-t lg:border-t-0 lg:border-l border-slate-200 dark:border-slate-800 flex flex-col shrink-0">
-          <div className="p-6 flex-1 flex flex-col">
+        {/* Added shrink-0 to prevent compression */}
+        <div className="w-full lg:w-[400px] bg-slate-50 dark:bg-slate-950 border-t lg:border-t-0 lg:border-l border-slate-200 dark:border-slate-800 flex flex-col shrink-0 z-20 shadow-[0_-4px_6px_-1px_rgba(0,0,0,0.1)] lg:shadow-none">
+          <div className="p-6 flex-1 flex flex-col max-h-[50vh] lg:max-h-none overflow-y-auto">
             <h3 className="font-semibold text-slate-900 dark:text-slate-100 mb-2">Acknowledge & Sign</h3>
             <p className="text-sm text-slate-500 mb-6">
               By signing below, you acknowledge that you have read and understood the contents of this document.
             </p>
-            {/* Signature Container with ResizeObserver Ref */}
-            {/* Added min-h-[200px] to ensure it has size before JS loads */}
+            {/* Signature Container */}
+            {/* Added min-h-[250px] to ensure it has size before JS loads and doesn't collapse */}
             <Card
               ref={containerRef}
-              className="flex-1 border-2 border-dashed border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 overflow-hidden relative mb-4 shadow-sm"
+              className="flex-1 min-h-[250px] border-2 border-dashed border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 overflow-hidden relative mb-4 shadow-sm"
             >
               {doc.status === "Signed" ? (
                 <div className="absolute inset-0 flex flex-col items-center justify-center bg-slate-50/50 dark:bg-slate-900/50">
@@ -181,40 +184,50 @@ export function SignDocumentPage() {
                   <p className="font-medium text-emerald-700">Signed on {doc.dateAdded}</p>
                 </div>
               ) : (
-                <SignatureCanvas
-                  ref={sigCanvas}
-                  penColor={isDark ? "white" : "black"}
-                  canvasProps={{
-                    width: canvasSize.width,
-                    height: canvasSize.height,
-                    className: "cursor-crosshair block touch-none", // touch-none is critical for mobile
-                    style: { touchAction: "none" }
-                  }}
-                  backgroundColor="transparent"
-                />
+                <>
+                  {canvasSize.width > 0 && canvasSize.height > 0 && (
+                    <SignatureCanvas
+                      ref={sigCanvas}
+                      penColor={isDark ? "white" : "black"}
+                      canvasProps={{
+                        width: canvasSize.width,
+                        height: canvasSize.height,
+                        className: "cursor-crosshair block touch-none", // touch-none is critical for mobile
+                        style: { 
+                          width: '100%', 
+                          height: '100%',
+                          touchAction: "none" 
+                        }
+                      }}
+                      backgroundColor="transparent"
+                    />
+                  )}
+                  <div className="absolute bottom-2 right-2 text-[10px] text-slate-400 pointer-events-none select-none">
+                    Sign here
+                  </div>
+                </>
               )}
-              {!doc.status && <div className="absolute bottom-2 right-2 text-[10px] text-slate-400 pointer-events-none">Sign here</div>}
             </Card>
             {doc.status !== "Signed" && (
-              <div className="space-y-2 mb-4">
-                <Label htmlFor="signerName">Signer Name</Label>
-                <Input
-                  id="signerName"
-                  value={signerName}
-                  onChange={(e) => setSignerName(e.target.value)}
-                  placeholder="Enter your full name"
-                  disabled={isSubmitting}
-                />
-              </div>
-            )}
-            {doc.status !== "Signed" && (
-              <div className="flex gap-3">
-                <Button variant="outline" onClick={clearSignature} className="flex-1" disabled={isSubmitting}>
-                  <Eraser className="h-4 w-4 mr-2" /> Clear
-                </Button>
-                <Button onClick={saveSignature} className="flex-1 bg-emerald-600 hover:bg-emerald-700 text-white" disabled={isSubmitting}>
-                  <Save className="h-4 w-4 mr-2" /> {isSubmitting ? "Sign & Complete" : "Sign & Complete"}
-                </Button>
+              <div className="space-y-4">
+                <div className="space-y-2">
+                  <Label htmlFor="signerName">Signer Name</Label>
+                  <Input
+                    id="signerName"
+                    value={signerName}
+                    onChange={(e) => setSignerName(e.target.value)}
+                    placeholder="Enter your full name"
+                    disabled={isSubmitting}
+                  />
+                </div>
+                <div className="flex gap-3">
+                  <Button variant="outline" onClick={clearSignature} className="flex-1" disabled={isSubmitting}>
+                    <Eraser className="h-4 w-4 mr-2" /> Clear
+                  </Button>
+                  <Button onClick={saveSignature} className="flex-1 bg-emerald-600 hover:bg-emerald-700 text-white" disabled={isSubmitting}>
+                    <Save className="h-4 w-4 mr-2" /> {isSubmitting ? "Signing..." : "Sign & Complete"}
+                  </Button>
+                </div>
               </div>
             )}
             {doc.status === "Signed" && (
@@ -223,7 +236,7 @@ export function SignDocumentPage() {
                </Button>
             )}
           </div>
-          <div className="p-4 border-t border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-xs text-slate-400 text-center">
+          <div className="p-4 border-t border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-xs text-slate-400 text-center shrink-0">
             Securely signed via SafeGuard Platform
           </div>
         </div>
