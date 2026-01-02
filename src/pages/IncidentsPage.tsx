@@ -1,8 +1,9 @@
 import React, { useState } from "react";
 import { AppLayout } from "@/components/layout/AppLayout";
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
+import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { Badge } from "@/components/ui/badge";
 import {
   Dialog,
   DialogContent,
@@ -96,7 +97,7 @@ export function IncidentsPage() {
               <div className="flex flex-col md:flex-row">
                 <div className={cn(
                   "w-full md:w-2 bg-slate-100",
-                  incident.status === "Open" ? "bg-rose-500" : 
+                  incident.status === "Open" ? "bg-rose-500" :
                   incident.status === "Investigating" ? "bg-amber-500" : "bg-emerald-500"
                 )} />
                 <div className="flex-1 p-6">
@@ -116,8 +117,8 @@ export function IncidentsPage() {
                       <h3 className="text-lg font-semibold text-slate-900 dark:text-slate-100">{incident.description}</h3>
                     </div>
                     <Badge className={cn(
-                      incident.status === "Open" ? "bg-rose-100 text-rose-700 hover:bg-rose-100" : 
-                      incident.status === "Investigating" ? "bg-amber-100 text-amber-700 hover:bg-amber-100" : 
+                      incident.status === "Open" ? "bg-rose-100 text-rose-700 hover:bg-rose-100" :
+                      incident.status === "Investigating" ? "bg-amber-100 text-amber-700 hover:bg-amber-100" :
                       "bg-emerald-100 text-emerald-700 hover:bg-emerald-100"
                     )}>
                       {incident.status}

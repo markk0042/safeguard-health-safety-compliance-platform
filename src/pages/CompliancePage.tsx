@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import React, { useState } from "react";
 import { AppLayout } from "@/components/layout/AppLayout";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -14,30 +14,59 @@ import {
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Search, Download, CheckCircle2, Clock, FileText } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { api } from "@/lib/api-client";
-import type { AuditLog } from "@shared/types";
-import { toast } from "sonner";
+// Mock data for the compliance audit log
+const MOCK_AUDIT_LOGS = [
+  {
+    id: "log-001",
+    user: "John Doe",
+    action: "Signed Document",
+    document: "Health & Safety Policy 2025",
+    timestamp: "2025-04-12 14:30:00",
+    status: "Completed",
+    ip: "192.168.1.45"
+  },
+  {
+    id: "log-002",
+    user: "Jane Smith",
+    action: "Viewed Document",
+    document: "Fire Safety Risk Assessment",
+    timestamp: "2025-04-12 11:15:22",
+    status: "Pending",
+    ip: "192.168.1.22"
+  },
+  {
+    id: "log-003",
+    user: "Mike Johnson",
+    action: "Signed Document",
+    document: "COSHH Assessment - Cleaning Agents",
+    timestamp: "2025-04-11 09:45:10",
+    status: "Completed",
+    ip: "192.168.1.10"
+  },
+  {
+    id: "log-004",
+    user: "Sarah Williams",
+    action: "Reported Incident",
+    document: "N/A",
+    timestamp: "2025-04-10 16:20:05",
+    status: "Completed",
+    ip: "192.168.1.56"
+  },
+  {
+    id: "log-005",
+    user: "John Doe",
+    action: "Viewed Document",
+    document: "Working at Height Procedure",
+    timestamp: "2025-04-10 10:05:33",
+    status: "Pending",
+    ip: "192.168.1.45"
+  }
+];
 export function CompliancePage() {
-  const [logs, setLogs] = useState<AuditLog[]>([]);
-  const [isLoading, setIsLoading] = useState(true);
   const [searchQuery, setSearchQuery] = useState("");
   const [statusFilter, setStatusFilter] = useState("all");
-  useEffect(() => {
-    const fetchLogs = async () => {
-      try {
-        const data = await api<{ items: AuditLog[] }>('/api/compliance');
-        setLogs(data.items);
-      } catch (error) {
-        console.error("Failed to fetch compliance logs:", error);
-        toast.error("Failed to load audit logs");
-      } finally {
-        setIsLoading(false);
-      }
-    };
-    fetchLogs();
-  }, []);
-  const filteredLogs = logs.filter(log => {
-    const matchesSearch =
+  const filteredLogs = MOCK_AUDIT_LOGS.filter(log => {
+    const matchesSearch = 
       log.user.toLowerCase().includes(searchQuery.toLowerCase()) ||
       log.document.toLowerCase().includes(searchQuery.toLowerCase()) ||
       log.action.toLowerCase().includes(searchQuery.toLowerCase());
@@ -99,13 +128,7 @@ export function CompliancePage() {
                   </TableRow>
                 </TableHeader>
                 <TableBody>
-                  {isLoading ? (
-                    <TableRow>
-                      <TableCell colSpan={5} className="h-24 text-center">
-                        Loading audit data...
-                      </TableCell>
-                    </TableRow>
-                  ) : filteredLogs.length > 0 ? (
+                  {filteredLogs.length > 0 ? (
                     filteredLogs.map((log) => (
                       <TableRow key={log.id}>
                         <TableCell className="font-medium">{log.user}</TableCell>
@@ -122,9 +145,9 @@ export function CompliancePage() {
                           </div>
                         </TableCell>
                         <TableCell>{log.document}</TableCell>
-                        <TableCell className="text-slate-500">{new Date(log.timestamp).toLocaleString()}</TableCell>
+                        <TableCell className="text-slate-500">{log.timestamp}</TableCell>
                         <TableCell>
-                          <Badge variant={log.status === "Completed" ? "default" : "secondary"}
+                          <Badge variant={log.status === "Completed" ? "default" : "secondary"} 
                             className={log.status === "Completed" ? "bg-emerald-100 text-emerald-700 hover:bg-emerald-100" : ""}>
                             {log.status}
                           </Badge>

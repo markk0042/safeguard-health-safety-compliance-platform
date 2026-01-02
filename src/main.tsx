@@ -14,6 +14,8 @@ import { HomePage } from '@/pages/HomePage'
 import { DocumentsPage } from '@/pages/DocumentsPage'
 import { SignDocumentPage } from '@/pages/SignDocumentPage'
 import { IncidentsPage } from '@/pages/IncidentsPage'
+import { CompliancePage } from '@/pages/CompliancePage'
+import { SettingsPage } from '@/pages/SettingsPage'
 const router = createBrowserRouter([
   {
     path: "/",
@@ -35,14 +37,15 @@ const router = createBrowserRouter([
     element: <IncidentsPage />,
     errorElement: <RouteErrorBoundary />,
   },
-  // Fallback for demo links
   {
     path: "/compliance",
-    element: <HomePage />, // Placeholder
+    element: <CompliancePage />,
+    errorElement: <RouteErrorBoundary />,
   },
   {
     path: "/settings",
-    element: <HomePage />, // Placeholder
+    element: <SettingsPage />,
+    errorElement: <RouteErrorBoundary />,
   }
 ]);
 createRoot(document.getElementById('root')!).render(
